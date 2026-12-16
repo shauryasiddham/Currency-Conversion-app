@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import app.glint.ui.common.CrashSheet
 import app.glint.ui.common.LocalContainer
 import app.glint.ui.common.UpdateSheet
 import app.glint.ui.history.HistoryScreen
@@ -127,5 +128,6 @@ private fun GlintRoot(c: AppContainer, showUpdate: Boolean) {
             }
         }
         UpdateSheet()
+        CrashSheet()
     }
 }

@@ -6,3 +6,6 @@
 -keepclassmembers class app.glint.** { *** Companion; }
 -keepclasseswithmembers class app.glint.** { kotlinx.serialization.KSerializer serializer(...); }
 -dontwarn org.slf4j.**
+# Keep file names + line numbers so crash reports can be mapped back to the source (with mapping.txt).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

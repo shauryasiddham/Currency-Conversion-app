@@ -22,10 +22,10 @@ jobs:
     steps:
       - name: Version
         # Strictly increasing per run — the in-app updater compares this number.
-        # +1 so CI builds always outrank the hand-built 1.0.0 (code 1).
+        # +10 so CI builds always outrank the hand-built test APKs (codes 1-9).
         run: |
-          echo "GLINT_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))" >> "$GITHUB_ENV"
-          echo "GLINT_VERSION_NAME=1.0.$((GITHUB_RUN_NUMBER + 1))" >> "$GITHUB_ENV"
+          echo "GLINT_VERSION_CODE=$((GITHUB_RUN_NUMBER + 10))" >> "$GITHUB_ENV"
+          echo "GLINT_VERSION_NAME=1.0.$((GITHUB_RUN_NUMBER + 10))" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
         with:
@@ -94,6 +94,8 @@ jobs:
           ./gradlew :app:assembleRelease
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/Glint-${GLINT_VERSION_NAME}-code${GLINT_VERSION_CODE}.apk"
+          # Maps the shrunk class names in crash reports back to real ones (R8 retrace).
+          cp app/build/outputs/mapping/release/mapping.txt "dist/mapping-${GLINT_VERSION_NAME}.txt"
 
       - name: Publish GitHub Release
         if: github.event_name != 'pull_request'
@@ -104,5 +106,5 @@ jobs:
           if [ -n "$PREV" ]; then RANGE="$PREV..HEAD"; else RANGE="HEAD~20..HEAD"; fi
           git log --no-merges --pretty='• %s' $RANGE 2>/dev/null | grep -v '^• Merge' | head -15 > notes.txt || true
           [ -s notes.txt ] || echo "• Improvements and fixes" > notes.txt
-          gh release create "v${GLINT_VERSION_NAME}" dist/*.apk \
+          gh release create "v${GLINT_VERSION_NAME}" dist/* \
             --title "Glint ${GLINT_VERSION_NAME}" --notes-file notes.txt --target "$GITHUB_SHA"

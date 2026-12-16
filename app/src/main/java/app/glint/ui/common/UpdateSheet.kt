@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +49,7 @@ fun UpdateSheet() {
 
     Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(visible, enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {
-            Glass(Modifier.padding(14.dp).fillMaxWidth(), tint = Color(0xFF151827).copy(alpha = 0.55f)) {
+            Glass(Modifier.padding(14.dp).fillMaxWidth().background(Color(0xFF12141F), app.glint.ui.glass.GlassShapes.card), tint = Color(0xFF151827).copy(alpha = 0.55f)) {
                 Column(Modifier.padding(22.dp)) {
                     val info = when (val s = state) {
                         is UpdateState.Available -> s.info; is UpdateState.Downloading -> s.info

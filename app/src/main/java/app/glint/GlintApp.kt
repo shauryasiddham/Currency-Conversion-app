@@ -47,13 +47,14 @@ class AppContainer(app: Application) {
     @Volatile var lastCapture: Capture? = null
 }
 
-class GlintApp : Application() {
+open class GlintApp : Application() {
     lateinit var container: AppContainer
         private set
     private var releaseJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
+        CrashReporter.install(this) // first, so a crash while starting up is captured too
         container = AppContainer(this)
         BackgroundWork.schedule(this)
 

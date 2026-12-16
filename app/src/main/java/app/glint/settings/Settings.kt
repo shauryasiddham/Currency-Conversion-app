@@ -110,6 +110,9 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAiBackend(v: AiBackend) = context.dataStore.edit { it[K.backend] = v.name }
     suspend fun setAutoUpdate(v: Boolean) = context.dataStore.edit { it[K.autoUpdate] = v }
     suspend fun setModelOnMobileData(v: Boolean) = context.dataStore.edit { it[K.mobileData] = v }
+    /** Tests only: start each test from a first-launch state. */
+    internal suspend fun clearAll() = context.dataStore.edit { it.clear() }
+
     suspend fun setOnboarded() = context.dataStore.edit { it[K.onboarded] = true }
 
     suspend fun lastUpdateCheck(): Long = context.dataStore.data.first()[K.lastUpdateCheck] ?: 0L
