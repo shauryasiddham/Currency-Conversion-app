@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Glint</string>
+    <string name="widget_description">Your currency pair at a glance, one tap to scan.</string>
+</resources>

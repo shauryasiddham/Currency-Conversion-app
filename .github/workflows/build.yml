@@ -1,0 +1,108 @@
+name: Build & release
+
+# Every push to main builds a signed APK and publishes it as a GitHub Release.
+# Installed copies of Glint find that release and offer to update themselves.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Version
+        # Strictly increasing per run — the in-app updater compares this number.
+        # +1 so CI builds always outrank the hand-built 1.0.0 (code 1).
+        run: |
+          echo "GLINT_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))" >> "$GITHUB_ENV"
+          echo "GLINT_VERSION_NAME=1.0.$((GITHUB_RUN_NUMBER + 1))" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Android platform 37.2
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Bake today's exchange rates into the APK (offline fallback)
+        run: |
+          pip install -q pycountry
+          python3 tools/gen_currencies.py || echo "::warning::Rate refresh failed; keeping committed snapshot"
+
+      - name: Unit + screenshot tests
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: app/screenshots/*.png
+          if-no-files-found: ignore
+
+      - name: Build debug APK (pull requests)
+        if: github.event_name == 'pull_request'
+        run: ./gradlew :app:assembleDebug
+
+      - name: Upload debug APK
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: glint-debug
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Decode signing key
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_B64: ${{ secrets.GLINT_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Missing GLINT_KEYSTORE_BASE64 secret. Updates must be signed with the same key every time — see README."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/glint.jks"
+          echo "GLINT_KEYSTORE_PATH=$RUNNER_TEMP/glint.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        if: github.event_name != 'pull_request'
+        env:
+          GLINT_KEYSTORE_PASSWORD: ${{ secrets.GLINT_KEYSTORE_PASSWORD }}
+          GLINT_KEY_ALIAS: ${{ secrets.GLINT_KEY_ALIAS }}
+          GLINT_KEY_PASSWORD: ${{ secrets.GLINT_KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleRelease
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/Glint-${GLINT_VERSION_NAME}-code${GLINT_VERSION_CODE}.apk"
+
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PREV=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          if [ -n "$PREV" ]; then RANGE="$PREV..HEAD"; else RANGE="HEAD~20..HEAD"; fi
+          git log --no-merges --pretty='• %s' $RANGE 2>/dev/null | grep -v '^• Merge' | head -15 > notes.txt || true
+          [ -s notes.txt ] || echo "• Improvements and fixes" > notes.txt
+          gh release create "v${GLINT_VERSION_NAME}" dist/*.apk \
+            --title "Glint ${GLINT_VERSION_NAME}" --notes-file notes.txt --target "$GITHUB_SHA"
