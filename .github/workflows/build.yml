@@ -92,6 +92,8 @@ jobs:
           GLINT_KEY_PASSWORD: ${{ secrets.GLINT_KEY_PASSWORD }}
         run: |
           ./gradlew :app:assembleRelease
+          tools/check_release_apk.sh app/build/outputs/apk/release/app-release.apk \
+            app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/Glint-${GLINT_VERSION_NAME}-code${GLINT_VERSION_CODE}.apk"
           # Maps the shrunk class names in crash reports back to real ones (R8 retrace).

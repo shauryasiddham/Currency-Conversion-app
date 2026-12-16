@@ -9,3 +9,7 @@
 # Keep file names + line numbers so crash reports can be mapped back to the source (with mapping.txt).
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+# ML Kit finds its parts by creating "ComponentRegistrar" classes by reflection (names listed in the manifest).
+# ML Kit's own rule keeps only the class names; in R8 full mode that drops their constructors, the registrars
+# are silently skipped, and TextRecognition.getClient() crashes with a NullPointerException. Keep the constructors.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
