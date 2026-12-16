@@ -2,7 +2,10 @@ package app.glint
 
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
+import android.app.Application
 import android.content.Context
+import android.content.Intent
+import android.os.Process
 import android.os.Build
 import java.io.File
 import java.io.PrintWriter
@@ -10,6 +13,7 @@ import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.system.exitProcess
 
 /**
  * Remembers why the app last closed unexpectedly, so the report can be shown (and copied) on the next launch.
@@ -31,13 +35,39 @@ object CrashReporter {
         val app = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            runCatching {
+            val report = runCatching {
                 val sw = StringWriter()
                 error.printStackTrace(PrintWriter(sw))
-                file(app).writeText(header(app) + "Thread: ${thread.name}\n\n" + sw.toString().take(60_000))
+                (header(app) + "Thread: ${thread.name}\n\n" + sw.toString().take(60_000)).also { file(app).writeText(it) }
+            }.getOrNull()
+            if (report != null && !inCrashProcess()) {
+                // Show it straight away in a separate, plain process: if the app crashes on every launch,
+                // the in-app sheet would never get a chance to appear.
+                runCatching {
+                    app.startActivity(
+                        Intent(app, CrashActivity::class.java)
+                            .putExtra(CrashActivity.EXTRA_REPORT, report.take(100_000))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    )
+                }
+                Process.killProcess(Process.myPid())
+                exitProcess(10)
             }
             previous?.uncaughtException(thread, error)
         }
+    }
+
+    private fun inCrashProcess() = Application.getProcessName().endsWith(":crash")
+
+    /**
+     * Called by [CrashActivity] once it has shown the report, so the app doesn't show it again.
+     * (If Android blocked the crash screen, e.g. the crash happened in the background, the report stays
+     * on disk and the in-app sheet shows it on the next launch instead.)
+     */
+    fun shownByCrashScreen(context: Context) {
+        file(context).delete()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong(KEY_SEEN, System.currentTimeMillis() + 5_000).commit()
     }
 
     /** The report from the last crash, if there is one the user hasn't dismissed yet. */

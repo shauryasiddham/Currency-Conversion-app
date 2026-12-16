@@ -3,6 +3,12 @@ package app.glint.ui.onboarding
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,30 +52,47 @@ fun OnboardingScreen(onStart: () -> Unit, onSetupAi: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) { AuroraBackground(intensity = 1.2f) }
         CompositionLocalProvider(LocalBackdrop provides backdrop) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(22.dp)) {
-                Spacer(Modifier.weight(0.6f))
-                ThinkingOrb(Modifier.rise(0), size = 84.dp)
-                Spacer(Modifier.height(22.dp))
-                Text("See what it\nreally costs.", style = GlintType.display.copy(fontSize = 54.sp, lineHeight = 54.sp), color = GlintColors.Text, modifier = Modifier.rise(1))
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    "Point your camera at any price. Glint converts it instantly and tells you if it's worth it — all on your phone, even offline.",
-                    style = GlintType.body, color = GlintColors.TextDim, modifier = Modifier.rise(2),
-                )
-                Spacer(Modifier.weight(1f))
-                Glass(Modifier.fillMaxWidth().rise(3)) {
-                    Column(Modifier.padding(vertical = 8.dp)) {
-                        Point("◎", "Live price scanning", "Tags, menus, receipts — any currency, read on-device.")
-                        Point("✦", "An honest second opinion", "Gemma 4 runs on your phone to judge the price.")
-                        Point("⟳", "Always current", "Fresh rates and app updates whenever you're online.")
+            // Scrolls when it doesn't fit (big "Font size"/"Display size" settings), so the buttons can
+            // never be pushed under the gesture bar; on roomy screens it still fills the height exactly.
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val compact = maxWidth < 380.dp || maxHeight < 720.dp
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+                        .statusBarsPadding().navigationBarsPadding().padding(horizontal = 22.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column {
+                        Spacer(Modifier.height(if (compact) 12.dp else 48.dp))
+                        ThinkingOrb(Modifier.rise(0), size = if (compact) 64.dp else 84.dp)
+                        Spacer(Modifier.height(if (compact) 14.dp else 22.dp))
+                        val hero = if (compact) 42.sp else 54.sp
+                        Text("See what it\nreally costs.", style = GlintType.display.copy(fontSize = hero, lineHeight = hero), color = GlintColors.Text, modifier = Modifier.rise(1))
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            "Point your camera at any price. Glint converts it instantly and tells you if it's worth it — all on your phone, even offline.",
+                            style = GlintType.body, color = GlintColors.TextDim, modifier = Modifier.rise(2),
+                        )
+                        Spacer(Modifier.height(20.dp))
                     }
-                }
-                Spacer(Modifier.height(18.dp))
-                Column(Modifier.rise(4)) {
-                    AuroraButton("Start scanning", onStart, Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(10.dp))
-                    GlassButton(onSetupAi, Modifier.fillMaxWidth().height(54.dp)) {
-                        Text("Set up the AI first (3.5 GB, Wi-Fi)", style = GlintType.heading, color = GlintColors.Text)
+                    Column {
+                        Glass(Modifier.fillMaxWidth().rise(3)) {
+                            Column(Modifier.padding(vertical = 8.dp)) {
+                                Point("◎", "Live price scanning", "Tags, menus, receipts — any currency, read on-device.")
+                                Point("✦", "An honest second opinion", "Gemma 4 runs on your phone to judge the price.")
+                                Point("⟳", "Always current", "Fresh rates and app updates whenever you're online.")
+                            }
+                        }
+                        Spacer(Modifier.height(18.dp))
+                        Column(Modifier.rise(4)) {
+                            AuroraButton("Start scanning", onStart, Modifier.fillMaxWidth())
+                            Spacer(Modifier.height(10.dp))
+                            GlassButton(onSetupAi, Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+                                Text(
+                                    "Set up the AI first · Wi-Fi", style = GlintType.heading, color = GlintColors.Text,
+                                    textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }

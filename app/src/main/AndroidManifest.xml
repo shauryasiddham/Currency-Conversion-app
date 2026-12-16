@@ -51,6 +51,13 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/rate_widget_info" />
         </receiver>
 
+        <activity
+            android:name=".CrashActivity"
+            android:process=":crash"
+            android:exported="false"
+            android:excludeFromRecents="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"

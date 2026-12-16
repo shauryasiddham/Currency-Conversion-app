@@ -55,6 +55,7 @@ open class GlintApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashReporter.install(this) // first, so a crash while starting up is captured too
+        if (getProcessName().endsWith(":crash")) return // the crash screen's process needs none of the app
         container = AppContainer(this)
         BackgroundWork.schedule(this)
 
@@ -72,6 +73,6 @@ open class GlintApp : Application() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) container.judge.release()
+        if (::container.isInitialized && level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) container.judge.release()
     }
 }

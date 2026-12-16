@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.test.core.app.ApplicationProvider
@@ -37,7 +38,7 @@ class ModelSetupCrashTest {
 
     @Test fun setUpFromWelcome() {
         settle()
-        compose.onNodeWithText("Set up the AI first", substring = true).performClick()
+        compose.onNodeWithText("Set up the AI first", substring = true).performScrollTo().performClick()
         settle()
         compose.onNodeWithText("Download", substring = true).performClick()
         settle()
@@ -46,7 +47,7 @@ class ModelSetupCrashTest {
     @Test fun setUpFromWelcomeWithCamera() {
         Shadows.shadowOf(ApplicationProvider.getApplicationContext<GlintApp>()).grantPermissions(Manifest.permission.CAMERA)
         settle()
-        compose.onNodeWithText("Set up the AI first", substring = true).performClick()
+        compose.onNodeWithText("Set up the AI first", substring = true).performScrollTo().performClick()
         settle()
     }
 
